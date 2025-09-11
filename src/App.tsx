@@ -1,5 +1,6 @@
 import React from 'react';
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import MonotropismQuestionnaire from './monotropism-questionnaire';
 
 function App() {
@@ -7,6 +8,7 @@ function App() {
     <div className="App">
       <MonotropismQuestionnaire />
       <Analytics />
+      <SpeedInsights />
     </div>
   );
 }

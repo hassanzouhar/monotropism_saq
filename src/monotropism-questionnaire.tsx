@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { track } from '@vercel/analytics';
+import React, { useState, useEffect } from 'react';
 import { ChevronRight, BookOpen, BarChart3, User } from 'lucide-react';
+import { useAnalytics } from './hooks/useAnalytics';
 import { calculateScore, calculateFactorScores } from './utils/calculations';
 import { Introduction, Background, Questionnaire, Results } from './components';
 import { ResponseValue, Responses, Demographics } from './types';
@@ -16,28 +16,74 @@ const MonotropismQuestionnaire = () => {
     education: ''
   });
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [questionStartTime, setQuestionStartTime] = useState(Date.now());
+  
+  const { trackUserJourney, trackUserBehavior, trackFeatureUsage, getFlagValue } = useAnalytics();
+
+  // Track feature flag usage on mount
+  useEffect(() => {
+    // Track enabled features
+    const enabledFeatures = [
+      { name: 'progressIndicator', enabled: getFlagValue('showProgressIndicator') },
+      { name: 'questionTransitions', enabled: getFlagValue('enableQuestionTransitions') },
+      { name: 'detailedDemographics', enabled: getFlagValue('trackDetailedDemographics') },
+      { name: 'factorBreakdown', enabled: getFlagValue('showFactorBreakdown') },
+      { name: 'questionTiming', enabled: getFlagValue('trackQuestionTiming') },
+      { name: 'simplifiedInterface', enabled: getFlagValue('useSimplifiedInterface') }
+    ];
+    
+    enabledFeatures.forEach(({ name, enabled }) => {
+      trackFeatureUsage(name, enabled);
+    });
+    
+    trackUserJourney('component_loaded', {
+      initialStep: currentStep
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleResponse = (itemId: number, value: ResponseValue) => {
+    const timeTaken = Date.now() - questionStartTime;
+    
     setResponses(prev => ({
       ...prev,
       [itemId]: value
     }));
     
+    // Track response with timing if enabled
+    const trackingData: any = {
+      questionId: itemId,
+      value,
+      questionIndex: currentQuestionIndex,
+      totalQuestions: mqItems.length
+    };
+    
+    if (getFlagValue('trackQuestionTiming')) {
+      trackingData.timeTaken = timeTaken;
+    }
+    
+    trackUserBehavior('question_answered', trackingData);
+    
     if (currentQuestionIndex < mqItems.length - 1) {
+      const transitionDelay = getFlagValue('enableQuestionTransitions') ? 300 : 0;
       setTimeout(() => {
         setCurrentQuestionIndex(prev => prev + 1);
-      }, 300);
+        setQuestionStartTime(Date.now());
+      }, transitionDelay);
     }
   };
 
   
 
   const handleStartOver = () => {
-    track('questionnaire_restart');
+    trackUserJourney('restart', {
+      completedSteps: currentStep,
+      answeredQuestions: Object.keys(responses).length
+    });
     setCurrentStep(0);
     setResponses({});
     setDemographics({ autistic: null, adhd: null, age: '', education: '' });
     setCurrentQuestionIndex(0);
+    setQuestionStartTime(Date.now());
   };
 
   const steps = [
@@ -75,7 +121,7 @@ const MonotropismQuestionnaire = () => {
 
       <div className="py-8">
         {currentStep === 0 && <Introduction onBegin={() => {
-          track('questionnaire_started');
+          trackUserJourney('started');
           setCurrentStep(1);
         }} />}
         {currentStep === 1 && (
@@ -84,12 +130,17 @@ const MonotropismQuestionnaire = () => {
             setDemographics={setDemographics}
             onBack={() => setCurrentStep(0)}
             onContinue={() => {
-              track('background_completed', {
+              const demographicData = getFlagValue('trackDetailedDemographics') ? {
                 autistic: demographics.autistic,
                 adhd: demographics.adhd,
                 hasAge: Boolean(demographics.age),
                 hasEducation: Boolean(demographics.education)
-              });
+              } : {
+                hasAge: Boolean(demographics.age),
+                hasEducation: Boolean(demographics.education)
+              };
+              
+              trackUserJourney('background_completed', demographicData);
               setCurrentStep(2);
             }}
           />
@@ -105,10 +156,13 @@ const MonotropismQuestionnaire = () => {
             setCurrentStep={(step: number) => {
               if (step === 3) {
                 const totalScore = calculateScore(responses, mqItems);
-                track('questionnaire_completed', {
+                const factorScores = calculateFactorScores(responses, mqItems, factorStructure);
+                
+                trackUserJourney('questionnaire_completed', {
                   totalScore,
                   completedQuestions: Object.keys(responses).length,
-                  totalQuestions: mqItems.length
+                  totalQuestions: mqItems.length,
+                  ...(getFlagValue('showFactorBreakdown') && { factorScores })
                 });
               }
               setCurrentStep(step);
