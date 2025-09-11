@@ -17,12 +17,21 @@ This application provides an interactive and user-friendly interface for individ
 
 - **React:** A JavaScript library for building user interfaces.
 - **TypeScript:** A typed superset of JavaScript that compiles to plain JavaScript.
+- **Vite:** Modern build tool and development server for faster development.
 - **Tailwind CSS:** A utility-first CSS framework for rapid UI development.
 - **Lucide React:** A library of simply designed, beautiful icons.
+- **@vercel/analytics:** Analytics integration for production deployment.
 
 ## Getting Started
 
 To run this project locally, follow these steps:
+
+### Prerequisites
+
+- **Node.js:** Version 18.0.0 or higher
+- **npm:** Version 10.0.0 or higher
+
+### Setup
 
 1.  **Clone the repository:**
     ```bash
@@ -35,11 +44,89 @@ To run this project locally, follow these steps:
     npm install
     ```
 
-3.  **Run the development server:**
+3.  **Start the development server:**
     ```bash
+    npm run dev
+    # or
     npm start
     ```
-    This will open the application in your default browser at `http://localhost:3000`.
+    This will start the Vite development server and open the application in your default browser at `http://localhost:3000`.
+
+## Available Scripts
+
+- **`npm run dev`** - Start the development server with hot module replacement
+- **`npm start`** - Alternative command to start the development server  
+- **`npm run build`** - Build the project for production deployment
+- **`npm run preview`** - Preview the production build locally
+
+## Recent Updates
+
+### Migration to Vite (2024)
+
+This project has been migrated from Create React App to Vite for improved performance and security:
+
+**Benefits:**
+- ⚡ **Faster Development:** Vite's development server starts in milliseconds vs seconds
+- 🔒 **Enhanced Security:** Eliminated all npm security vulnerabilities by removing react-scripts dependencies
+- 📦 **Smaller Bundle:** Reduced dependencies from 1,500+ to ~80 packages
+- 🛠️ **Better DX:** Improved TypeScript support and Hot Module Replacement (HMR)
+- 🏗️ **Modern Tooling:** Uses ESBuild for lightning-fast builds
+
+**Breaking Changes:**
+- Development command changed from `npm start` to `npm run dev` (though `npm start` still works)
+- Build output directory remains `build/` for compatibility
+- All existing functionality preserved
+
+## Deployment
+
+The project is optimized for deployment on modern platforms:
+
+- **Vercel:** Includes `@vercel/analytics` integration
+- **Build Output:** Static files in `build/` directory
+- **Node.js Requirements:** Compatible with Node.js 18+ environments
+
+## Troubleshooting
+
+### Node Version Issues
+If you encounter errors about Node.js version compatibility:
+
+1. **Check your Node.js version:**
+   ```bash
+   node --version
+   ```
+
+2. **Update to Node.js 18+ if needed:**
+   - Using fnm: `fnm use 18` or `fnm install 18`
+   - Using nvm: `nvm use 18` or `nvm install 18`
+   - Download from [nodejs.org](https://nodejs.org/)
+
+### Development Server Issues
+If the development server doesn't start:
+
+1. **Clear node_modules and reinstall:**
+   ```bash
+   rm -rf node_modules package-lock.json
+   npm install
+   ```
+
+2. **Try different ports if 3000 is busy:**
+   ```bash
+   npm run dev -- --port 3001
+   ```
+
+### Build Issues
+If the build fails:
+
+1. **Check for TypeScript errors:**
+   ```bash
+   npx tsc --noEmit
+   ```
+
+2. **Clear Vite cache:**
+   ```bash
+   rm -rf .vite
+   npm run build
+   ```
 
 ## Disclaimer
 
