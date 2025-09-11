@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { track } from '@vercel/analytics';
 import { ChevronRight, BookOpen, BarChart3, User } from 'lucide-react';
 import { calculateScore, calculateFactorScores } from './utils/calculations';
 import { Introduction, Background, Questionnaire, Results } from './components';
@@ -32,6 +33,7 @@ const MonotropismQuestionnaire = () => {
   
 
   const handleStartOver = () => {
+    track('questionnaire_restart');
     setCurrentStep(0);
     setResponses({});
     setDemographics({ autistic: null, adhd: null, age: '', education: '' });
@@ -72,13 +74,24 @@ const MonotropismQuestionnaire = () => {
       </div>
 
       <div className="py-8">
-        {currentStep === 0 && <Introduction onBegin={() => setCurrentStep(1)} />}
+        {currentStep === 0 && <Introduction onBegin={() => {
+          track('questionnaire_started');
+          setCurrentStep(1);
+        }} />}
         {currentStep === 1 && (
           <Background
             demographics={demographics}
             setDemographics={setDemographics}
             onBack={() => setCurrentStep(0)}
-            onContinue={() => setCurrentStep(2)}
+            onContinue={() => {
+              track('background_completed', {
+                autistic: demographics.autistic,
+                adhd: demographics.adhd,
+                hasAge: Boolean(demographics.age),
+                hasEducation: Boolean(demographics.education)
+              });
+              setCurrentStep(2);
+            }}
           />
         )}
         {currentStep === 2 && (
@@ -89,7 +102,17 @@ const MonotropismQuestionnaire = () => {
             questionSections={questionSections}
             currentQuestionIndex={currentQuestionIndex}
             setCurrentQuestionIndex={setCurrentQuestionIndex}
-            setCurrentStep={setCurrentStep}
+            setCurrentStep={(step: number) => {
+              if (step === 3) {
+                const totalScore = calculateScore(responses, mqItems);
+                track('questionnaire_completed', {
+                  totalScore,
+                  completedQuestions: Object.keys(responses).length,
+                  totalQuestions: mqItems.length
+                });
+              }
+              setCurrentStep(step);
+            }}
           />
         )}
         {currentStep === 3 && (
